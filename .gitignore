@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 打包产物
+*.zip
+*.tar.gz
+
+# 原始美术素材（仅提交裁切优化后的 static/assets/）
+imgs/

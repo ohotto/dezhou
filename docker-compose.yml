@@ -1,0 +1,10 @@
+services:
+  dezhou:
+    build: .
+    image: dezhou:latest
+    container_name: dezhou
+    restart: unless-stopped
+    ports:
+      - "8766:8766"
+    environment:
+      - PORT=8766
