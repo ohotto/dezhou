@@ -25,9 +25,14 @@
 | :---: | :---: |
 | <img src="./docs/lobby.png" alt="大厅视图" width="100%" /> | <img src="./docs/table-desktop.png" alt="PC 端牌桌" width="100%" /> |
 
-| 移动端竖屏牌桌 | 老板键（双击 `Esc` 伪装 Excel） |
+| 加注滑块浮层 | 河牌摊牌结算（最佳 5 张高亮） |
 | :---: | :---: |
-| <img src="./docs/table-mobile.png" alt="移动端牌桌" width="260" /> | <img src="./docs/boss-key.png" alt="老板键 Excel 伪装界面" width="100%" /> |
+| <img src="./docs/raise-popover.png" alt="加注滑块浮层" width="100%" /> | <img src="./docs/showdown.png" alt="河牌摊牌结算界面" width="100%" /> |
+
+<p align="center">
+  <img src="./docs/table-mobile.png" alt="移动端牌桌" width="280" /><br />
+  <sub>移动端竖屏牌桌</sub>
+</p>
 
 ## 快速启动
 
