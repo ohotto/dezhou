@@ -2014,11 +2014,6 @@
         btn.addEventListener("click", () => sendWS({ type: "settle_iou", from_id: iou.from_id, to_id: iou.to_id, amount: pay, mark_only: false }));
         right.appendChild(btn);
       }
-      if (room.me === iou.to_id || room.host_id === room.me) {
-        const mb = document.createElement("button"); mb.type = "button"; mb.className = "iou-btn"; mb.textContent = "已结清";
-        mb.addEventListener("click", () => sendWS({ type: "settle_iou", from_id: iou.from_id, to_id: iou.to_id, mark_only: true }));
-        right.appendChild(mb);
-      }
       row.appendChild(left); row.appendChild(right);
       els.ledgerIousList.appendChild(row);
     });
