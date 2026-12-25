@@ -2156,54 +2156,91 @@ class GameRoom:
 
         # ==================== 翻牌前决策 ====================
         if self.street == "preflop":
-            chen = preflop_hand_label(bot.cards)  # noqa: F841 (clarity)
             strength = preflop_chen_score(bot.cards)
-            style_adj = {"tight": -6.0, "balanced": 0.0, "loose": 8.0, "tricky": 4.0}.get(style, 0.0)
-            eff = strength + style_adj + tilt * 6.0 + conf * 4.0
+            style_adj = {"tight": -5.0, "balanced": 0.0, "loose": 7.0, "tricky": 4.0}.get(style, 0.0)
+            # 位置与盲注补偿：后位、SB 补齐半盲、BB 防守更积极，避免全桌翻牌前连环弃牌
+            is_sb = (bot.seat == self.sb_seat)
+            is_bb = (bot.seat == self.bb_seat)
+            is_btn = (bot.seat == self.dealer_seat)
+            pos_bonus = 3.0 if is_btn else (2.0 if is_sb else (4.0 if is_bb else 0.0))
+            eff = strength + style_adj + pos_bonus + tilt * 4.5 + conf * 3.0
             if num_others <= 2:
                 eff += 5.0
             elif num_others >= 5:
-                eff -= 4.0
+                eff -= 2.0
 
             cur_bb_ratio = self.current_bet / bb
             short_stack = bot.chips <= bb * 12
 
-            # 面对无人加注（只有大盲）
+            # 面对无人加注（只有大盲）：Chen 原始分布 P50≈25, P70≈32, P80≈36, P90≈46
             if cur_bb_ratio <= 1.05:
-                if eff >= 68:
-                    if can_raise:
+                if to_call == 0:
+                    # 大盲面对无人加注：强牌/部分中强牌加注，其余免费过牌看翻牌
+                    if eff >= 42 and can_raise:
                         open_to = snap_bet(bb * random.choice([2.5, 3.0, 3.5]))
-                        if short_stack and eff >= 82 and random.random() < 0.45:
+                        if short_stack and eff >= 56 and random.random() < 0.45:
                             return ("raise", {"target": max_to, "delay_mult": 1.1, "quip": self._maybe_bot_quip(bot, "all_in", 0.25)})
                         return ("raise", {"target": open_to, "delay_mult": 0.95})
-                    return ("call", {"delay_mult": 0.85})
-                if eff >= 46:
-                    if can_raise and random.random() < (0.62 if style != "tight" else 0.35):
+                    if eff >= 30 and can_raise and random.random() < (0.42 if style in ("loose", "tricky") else 0.22):
                         return ("raise", {"target": snap_bet(bb * random.choice([2.0, 2.5, 3.0])), "delay_mult": 0.95})
-                    return ("check" if to_call == 0 else "call", {"delay_mult": 0.85})
-                if to_call == 0:
-                    return ("check", {"delay_mult": 0.75})
-                if eff >= 34 and random.random() < (0.65 if style in ("loose", "tricky") else 0.35):
+                    return ("check", {"delay_mult": 0.72})
+
+                # 强牌：大概率主动开池加注
+                if eff >= 38:
+                    if can_raise:
+                        open_to = snap_bet(bb * random.choice([2.5, 3.0, 3.5]))
+                        if short_stack and eff >= 54 and random.random() < 0.45:
+                            return ("raise", {"target": max_to, "delay_mult": 1.1, "quip": self._maybe_bot_quip(bot, "all_in", 0.25)})
+                        if random.random() < (0.86 if style != "tricky" else 0.72):
+                            return ("raise", {"target": open_to, "delay_mult": 0.95})
                     return ("call", {"delay_mult": 0.85})
+                # 中强牌：混合加注与平跟入池
+                if eff >= 26:
+                    if can_raise and random.random() < (0.50 if style in ("loose", "tricky") else (0.34 if style == "balanced" else 0.24)):
+                        return ("raise", {"target": snap_bet(bb * random.choice([2.0, 2.5, 3.0])), "delay_mult": 0.95})
+                    return ("call", {"delay_mult": 0.82})
+                # 边缘牌 / 投机牌（同花、连张、A/K/Q 高牌等）：较高比例溜底池看翻牌
+                if eff >= 18:
+                    limp_prob = 0.82 if is_sb else (0.78 if style == "loose" else (0.64 if style == "tricky" else (0.52 if style == "balanced" else 0.30)))
+                    if random.random() < limp_prob:
+                        if can_raise and style == "tricky" and is_btn and random.random() < 0.18:
+                            return ("raise", {"target": snap_bet(bb * 2.5), "delay_mult": 0.95})
+                        return ("call", {"delay_mult": 0.82})
+                # 小盲半盲赔率极佳，烂牌也偶尔补齐
+                if is_sb and pot_odds <= 0.25 and random.random() < (0.48 if style in ("loose", "tricky") else 0.28):
+                    return ("call", {"delay_mult": 0.8})
+                if style == "loose" and random.random() < 0.24:
+                    return ("call", {"delay_mult": 0.8})
                 return ("fold", {"delay_mult": 0.65})
 
             # 面对加注 / 3-bet
-            if eff >= 82:
+            if to_call == 0:
+                return ("check", {"delay_mult": 0.72})
+
+            # 超强牌：3-bet / 4-bet 或短码全压
+            if eff >= 54:
                 if can_raise and (random.random() < 0.72 or cur_bb_ratio < 5):
                     target = max_to if (short_stack or cur_bb_ratio >= 12) else pot_frac_bet(0.85)
                     q = self._maybe_bot_quip(bot, "all_in" if target == max_to else "big_raise", 0.24)
                     return ("raise", {"target": target, "delay_mult": 1.15, "quip": q})
                 return ("call", {"delay_mult": 1.0})
-            if eff >= 62 and cur_bb_ratio <= (9 if style != "tight" else 5):
-                if can_raise and style in ("loose", "tricky") and random.random() < 0.24:
+            # 强牌：面对普通加注稳健跟注，偶尔 3-bet
+            if eff >= 40 and cur_bb_ratio <= (10 if style != "tight" else 6):
+                if can_raise and style in ("loose", "tricky") and cur_bb_ratio <= 4.5 and random.random() < 0.24:
                     return ("raise", {"target": pot_frac_bet(0.75), "delay_mult": 1.1})
-                return ("call", {"delay_mult": 1.0})
-            if eff >= 46 and (pot_odds <= 0.30 or to_call <= bb * 3):
-                return ("call", {"delay_mult": 1.05})
-            if to_call == 0:
-                return ("check", {"delay_mult": 0.75})
-            if style == "tricky" and cur_bb_ratio <= 4 and random.random() < 0.14 and can_raise:
-                return ("raise", {"target": pot_frac_bet(0.8), "delay_mult": 1.2})
+                return ("call", {"delay_mult": 0.95})
+            # 中牌：面对合理加注积极跟注看翻牌（大注提高门槛，让加注有威慑力）
+            if eff >= 29 and (cur_bb_ratio <= 3.5 or (cur_bb_ratio <= 6.5 and eff >= 34) or pot_odds <= 0.30):
+                call_prob = 0.80 if (is_bb or style in ("loose", "tricky")) else (0.64 if style == "balanced" else 0.40)
+                if random.random() < call_prob:
+                    return ("call", {"delay_mult": 0.98})
+            # 边缘同花/连张面对小加注与大盲好赔率：适当防守
+            if eff >= 23 and (to_call <= bb * 2.5 or (is_bb and cur_bb_ratio <= 3.5 and pot_odds <= 0.32)):
+                defend_prob = 0.58 if is_bb else (0.48 if style in ("loose", "tricky") else 0.26)
+                if random.random() < defend_prob:
+                    return ("call", {"delay_mult": 0.98})
+            if style == "tricky" and cur_bb_ratio <= 4 and random.random() < 0.12 and can_raise:
+                return ("raise", {"target": pot_frac_bet(0.75), "delay_mult": 1.18})
             return ("fold", {"delay_mult": 0.72, "quip": self._maybe_bot_quip(bot, "fold_scared", 0.08)})
 
         # ==================== 翻牌后决策（蒙特卡洛胜率 + 听牌 + 底池赔率） ====================
