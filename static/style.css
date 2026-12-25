@@ -249,7 +249,7 @@ html, body {
 /* ==================== 动作铭牌 ==================== */
 .action-callout-layer {
   position: absolute;
-  top: 6px;
+  bottom: calc(50% + var(--board-card-h) / 2 + 36px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
@@ -493,25 +493,28 @@ html, body {
   width: 100%;
   min-height: 186px;
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr auto 1fr;
   align-items: center;
-  justify-content: flex-start;
-  padding-top: 54px;
-  padding-bottom: 10px;
-  gap: 20px;
+  justify-items: center;
 }
 
 .board-stage {
+  grid-row: 2;
   position: relative;
   z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
   padding-top: 0;
 }
 .street-badge {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -550,10 +553,13 @@ html, body {
 .community-cards .card-center-suit { font-size: clamp(20px, 1.4vw, 30px); }
 
 .table-chips-arena {
+  grid-row: 3;
+  align-self: start;
+  margin-top: 20px;
   position: relative;
-  flex: 1 1 auto;
   width: min(360px, 80%);
-  min-height: 82px;
+  height: calc(100% - 24px);
+  min-height: 0;
   max-height: 120px;
   border-radius: 999px;
   background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.2) 0%, transparent 72%);
@@ -580,6 +586,10 @@ html, body {
 }
 
 .result-banner {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  translate: -50% 0;
   border: none;
   cursor: pointer;
   background: linear-gradient(135deg, rgba(244, 201, 84, 0.96), rgba(201, 143, 29, 0.96));
@@ -591,6 +601,8 @@ html, body {
   box-shadow: var(--shadow);
   animation: popIn 0.25s ease-out;
   z-index: 10;
+  white-space: nowrap;
+  max-width: 94%;
 }
 @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
 
@@ -905,8 +917,8 @@ html, body {
   .arena-wrap.seats-two-rows .seat-cards-row { min-height: 38px; }
   .arena-wrap.seats-two-rows .cards-hand.mini .playing-card { width: 28px; height: 40px; }
   .arena-wrap.seats-two-rows .board-stage { padding-top: 0; }
-  .arena-wrap.seats-two-rows .table-chips-stage { padding-top: 38px; gap: 14px; min-height: 148px; }
-  .arena-wrap.seats-two-rows .table-chips-arena { min-height: 64px; max-height: 92px; }
+  .arena-wrap.seats-two-rows .table-chips-stage { min-height: 148px; }
+  .arena-wrap.seats-two-rows .table-chips-arena { margin-top: 14px; height: calc(100% - 18px); max-height: 92px; }
 }
 
 /* ==================== 移动端适配 ==================== */
@@ -940,12 +952,14 @@ html, body {
   .seat-meta { font-size: 9px; min-height: 14px; gap: 2px; }
   .seat-chips { font-size: 9.5px; }
   .street-bet-pill { font-size: 8.5px; padding: 0 4px; }
-  .table-chips-stage { padding-top: 44px; padding-bottom: 8px; gap: 20px; min-height: 176px; }
-  .board-stage { padding-top: 0; gap: 5px; }
+  .action-callout-layer { bottom: calc(50% + var(--board-card-h) / 2 + 34px); }
+  .table-chips-stage { min-height: 176px; }
+  .board-stage { padding-top: 0; }
+  .street-badge { bottom: calc(100% + 6px); }
   .community-cards { gap: 4px; }
   .community-cards .card-corner { font-size: 10.5px; }
   .community-cards .card-center-suit { font-size: 15px; right: 3px; bottom: 2px; }
-  .table-chips-arena { width: min(300px, 86%); min-height: 84px; max-height: 132px; }
+  .table-chips-arena { width: min(300px, 86%); margin-top: 20px; height: calc(100% - 24px); max-height: 132px; }
   .table-bottom-hud { padding: 4px 10px; gap: 5px; margin-bottom: 4px; }
   .pot-value { font-size: 16px; }
   .stake-meta { font-size: 10.5px; padding-left: 6px; }
