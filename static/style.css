@@ -249,7 +249,7 @@ html, body {
 /* ==================== 动作铭牌 ==================== */
 .action-callout-layer {
   position: absolute;
-  top: 4px;
+  top: 6px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
@@ -491,13 +491,15 @@ html, body {
 .table-chips-stage {
   flex: 1;
   width: 100%;
-  min-height: 112px;
+  min-height: 186px;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  justify-content: flex-start;
+  padding-top: 54px;
+  padding-bottom: 10px;
+  gap: 20px;
 }
 
 .board-stage {
@@ -506,8 +508,8 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding-top: 26px;
+  gap: 7px;
+  padding-top: 0;
 }
 .street-badge {
   font-size: 11px;
@@ -549,10 +551,12 @@ html, body {
 
 .table-chips-arena {
   position: relative;
-  width: min(320px, 78%);
-  height: 44px;
+  flex: 1 1 auto;
+  width: min(360px, 80%);
+  min-height: 82px;
+  max-height: 120px;
   border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.16) 0%, transparent 72%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.2) 0%, transparent 72%);
   pointer-events: none;
 }
 .table-chip-token { position: absolute; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); }
@@ -900,7 +904,9 @@ html, body {
   .arena-wrap.seats-two-rows .seat-card { padding: 5px 8px; gap: 4px; }
   .arena-wrap.seats-two-rows .seat-cards-row { min-height: 38px; }
   .arena-wrap.seats-two-rows .cards-hand.mini .playing-card { width: 28px; height: 40px; }
-  .arena-wrap.seats-two-rows .board-stage { padding-top: 14px; }
+  .arena-wrap.seats-two-rows .board-stage { padding-top: 0; }
+  .arena-wrap.seats-two-rows .table-chips-stage { padding-top: 38px; gap: 14px; min-height: 148px; }
+  .arena-wrap.seats-two-rows .table-chips-arena { min-height: 64px; max-height: 92px; }
 }
 
 /* ==================== 移动端适配 ==================== */
@@ -934,11 +940,12 @@ html, body {
   .seat-meta { font-size: 9px; min-height: 14px; gap: 2px; }
   .seat-chips { font-size: 9.5px; }
   .street-bet-pill { font-size: 8.5px; padding: 0 4px; }
-  .board-stage { padding-top: 22px; gap: 4px; }
+  .table-chips-stage { padding-top: 44px; padding-bottom: 8px; gap: 20px; min-height: 176px; }
+  .board-stage { padding-top: 0; gap: 5px; }
   .community-cards { gap: 4px; }
   .community-cards .card-corner { font-size: 10.5px; }
   .community-cards .card-center-suit { font-size: 15px; right: 3px; bottom: 2px; }
-  .table-chips-arena { height: 22px; }
+  .table-chips-arena { width: min(300px, 86%); min-height: 84px; max-height: 132px; }
   .table-bottom-hud { padding: 4px 10px; gap: 5px; margin-bottom: 4px; }
   .pot-value { font-size: 16px; }
   .stake-meta { font-size: 10.5px; padding-left: 6px; }
