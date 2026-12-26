@@ -1348,7 +1348,7 @@
     arena.classList.add("seats-two-rows");
   }
 
-  function renderCommunityBoard(room) {
+  function renderCommunityBoard(room, isNewHand = false) {
     const cards = room.community_cards || [];
     const showBoard = room.status !== "waiting";
     els.streetBadge.classList.toggle("hidden", !showBoard);
@@ -1387,6 +1387,11 @@
           delayMs: isNew ? (i - prevCount) * 140 : 0,
           isBest,
           isDim,
+        }));
+      } else if (showBoard) {
+        els.communityCards.appendChild(createCardEl(null, {
+          animMode: isNewHand ? "deal" : "",
+          delayMs: isNewHand ? i * 75 : 0,
         }));
       } else {
         const ph = document.createElement("div");
@@ -1525,7 +1530,7 @@
     layoutOpponentSeats();
 
     // 渲染公共牌
-    renderCommunityBoard(room);
+    renderCommunityBoard(room, isNewHand);
 
     // 渲染自己区域
     if (me) {
