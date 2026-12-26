@@ -542,6 +542,7 @@
     lastNotifiedLoanId: null,
     selectedLenderId: null,
     activeIncomingLoanId: null,
+    repayDraft: null,
     popoverMode: "",
   };
 
@@ -1798,6 +1799,15 @@
     const confirmBtn = document.createElement("button");
     confirmBtn.type = "button";
     confirmBtn.className = "btn btn-gold btn-sm";
+    const presetBtns = [];
+
+    const syncPresetHighlight = (val) => {
+      presetBtns.forEach(({ btn, target }) => {
+        const active = target === val;
+        btn.classList.toggle("is-selected", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    };
 
     const updateVal = (v) => {
       const clamped = Math.max(act.min_raise_to, Math.min(act.max_raise_to, Math.round(Number(v) || act.min_raise_to)));
@@ -1807,6 +1817,7 @@
       metaNote.textContent = `需追加 ${add} 筹码`;
       confirmBtn.textContent = clamped === act.max_raise_to ? `确认全压 ${clamped}` : `确认${verb} ${clamped}`;
       confirmBtn.className = clamped === act.max_raise_to ? "btn btn-allin btn-sm" : "btn btn-gold btn-sm";
+      syncPresetHighlight(clamped);
     };
 
     (act.raise_presets || []).forEach((pr) => {
@@ -1814,8 +1825,10 @@
       b.type = "button";
       b.className = pr.is_all_in ? "btn btn-allin btn-sm" : "btn btn-secondary btn-sm";
       b.textContent = `${pr.label} ${pr.target}`;
+      b.setAttribute("aria-pressed", "false");
       b.addEventListener("click", () => updateVal(pr.target));
       presetRow.appendChild(b);
+      presetBtns.push({ btn: b, target: pr.target });
     });
 
     const sliderRow = document.createElement("div");
@@ -1829,6 +1842,10 @@
         slider.value = String(val);
         metaNote.textContent = `需追加 ${Math.max(0, val - myStreetBet)} 筹码`;
         confirmBtn.textContent = val === act.max_raise_to ? `确认全压 ${val}` : `确认${verb} ${val}`;
+        confirmBtn.className = val === act.max_raise_to ? "btn btn-allin btn-sm" : "btn btn-gold btn-sm";
+        syncPresetHighlight(Math.round(val));
+      } else {
+        syncPresetHighlight(null);
       }
     });
 
@@ -2002,6 +2019,8 @@
       els.ledgerTableBody.appendChild(tr);
     });
 
+    const prevInput = els.ledgerIousList.querySelector(".iou-repay-input");
+    const hadRepayFocus = Boolean(prevInput && prevInput === document.activeElement);
     const ious = ledger.ious || [];
     els.ledgerIousSection.classList.toggle("hidden", ious.length === 0);
     els.ledgerIousList.innerHTML = "";
@@ -2013,13 +2032,79 @@
       const amt = document.createElement("span"); amt.className = "iou-amount"; amt.textContent = `${iou.amount} 筹码`;
       right.appendChild(amt);
       if (room.me === iou.from_id && room.status !== "playing" && meRow && meRow.chips > 0) {
-        const pay = Math.min(meRow.chips, iou.amount);
+        const key = `${iou.from_id}:${iou.to_id}`;
+        const isEditing = Boolean(state.repayDraft && state.repayDraft.key === key);
         const btn = document.createElement("button"); btn.type = "button"; btn.className = "iou-btn primary";
-        btn.textContent = pay >= iou.amount ? "筹码还清" : `先还 ${pay}`;
-        btn.addEventListener("click", () => sendWS({ type: "settle_iou", from_id: iou.from_id, to_id: iou.to_id, amount: pay, mark_only: false }));
+        btn.textContent = isEditing ? "收起" : "💰 还钱";
+        btn.addEventListener("click", () => {
+          if (state.repayDraft && state.repayDraft.key === key) state.repayDraft = null;
+          else state.repayDraft = { key, value: String(Math.min(meRow.chips, iou.amount)), focus: true };
+          renderLedger(state.room || room);
+        });
         right.appendChild(btn);
       }
       row.appendChild(left); row.appendChild(right);
+      if (room.me === iou.from_id && room.status !== "playing" && meRow && meRow.chips > 0) {
+        const key = `${iou.from_id}:${iou.to_id}`;
+        if (state.repayDraft && state.repayDraft.key === key) {
+          const maxPay = Math.min(meRow.chips, iou.amount);
+          const curRaw = Number(state.repayDraft.value);
+          const initVal = Number.isFinite(curRaw) && curRaw >= 1 ? Math.min(maxPay, Math.round(curRaw)) : maxPay;
+          state.repayDraft.value = String(initVal);
+
+          const panel = document.createElement("div"); panel.className = "iou-repay-panel";
+          const meta = document.createElement("div"); meta.className = "iou-repay-meta";
+          meta.textContent = `输入还款金额（1 ~ ${maxPay}，欠款 ${iou.amount}，持有 ${meRow.chips}）`;
+
+          const presets = document.createElement("div"); presets.className = "iou-repay-presets";
+          const controls = document.createElement("div"); controls.className = "iou-repay-controls";
+          const input = document.createElement("input");
+          input.type = "number"; input.className = "iou-repay-input";
+          input.min = "1"; input.max = String(maxPay); input.step = "1"; input.value = String(initVal);
+
+          const confirmBtn = document.createElement("button"); confirmBtn.type = "button"; confirmBtn.className = "iou-btn primary";
+          const syncConfirm = () => {
+            const v = Math.round(Number(input.value) || 0);
+            confirmBtn.textContent = v >= 1 && v <= maxPay ? (v >= iou.amount ? `确认还清 ${v}` : `确认还款 ${v}`) : "确认还款";
+          };
+          syncConfirm();
+
+          const seen = new Set();
+          [
+            { label: "¼", val: Math.max(1, Math.round(maxPay * 0.25)) },
+            { label: "½", val: Math.max(1, Math.round(maxPay * 0.5)) },
+            { label: maxPay >= iou.amount ? "还清" : "全部筹码", val: maxPay },
+          ].forEach((it) => {
+            if (it.val < 1 || it.val > maxPay || seen.has(it.val)) return;
+            seen.add(it.val);
+            const pb = document.createElement("button"); pb.type = "button"; pb.className = "iou-repay-preset";
+            pb.textContent = `${it.label} ${it.val}`;
+            pb.addEventListener("click", () => { input.value = String(it.val); state.repayDraft.value = String(it.val); syncConfirm(); });
+            presets.appendChild(pb);
+          });
+
+          input.addEventListener("input", () => { state.repayDraft.value = input.value; syncConfirm(); });
+          const submit = () => {
+            const v = Math.round(Number(input.value));
+            if (!Number.isFinite(v) || v < 1 || v > maxPay) { showToast(`请输入 1 ~ ${maxPay} 之间的还款金额`, true); input.focus(); return; }
+            state.repayDraft = null;
+            sendWS({ type: "settle_iou", from_id: iou.from_id, to_id: iou.to_id, amount: v, mark_only: false });
+          };
+          input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+          confirmBtn.addEventListener("click", submit);
+
+          const cancelBtn = document.createElement("button"); cancelBtn.type = "button"; cancelBtn.className = "iou-btn"; cancelBtn.textContent = "取消";
+          cancelBtn.addEventListener("click", () => { state.repayDraft = null; renderLedger(state.room || room); });
+
+          controls.appendChild(input); controls.appendChild(confirmBtn); controls.appendChild(cancelBtn);
+          panel.appendChild(meta);
+          if (presets.children.length) panel.appendChild(presets);
+          panel.appendChild(controls);
+          row.appendChild(panel);
+          if (state.repayDraft.focus) { state.repayDraft.focus = false; setTimeout(() => { input.focus(); input.select(); }, 0); }
+          else if (hadRepayFocus) { input.focus(); }
+        }
+      }
       els.ledgerIousList.appendChild(row);
     });
 
@@ -2035,7 +2120,7 @@
     });
   }
   function openLedgerModal() { if (!state.room) return; renderLedger(state.room); els.ledgerModal.classList.remove("hidden"); }
-  function closeLedgerModal() { els.ledgerModal.classList.add("hidden"); }
+  function closeLedgerModal() { state.repayDraft = null; els.ledgerModal.classList.add("hidden"); }
   function openGrantModal() { els.grantModal.classList.remove("hidden"); }
   function closeGrantModal() { els.grantModal.classList.add("hidden"); }
   function openLoanModal() {
